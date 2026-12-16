@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Roboto, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
+import { Toaster } from "react-hot-toast";
 
 const roboto = Roboto({
   subsets: ["latin"],
@@ -29,6 +30,7 @@ export default function RootLayout({
     <html lang="en" className={`${roboto.variable} ${cormorant.variable}`}>
       <body className={`${roboto.className} font-sans antialiased`}>
         {children}
+        <Toaster position="top-center" />
       </body>
     </html>
   );

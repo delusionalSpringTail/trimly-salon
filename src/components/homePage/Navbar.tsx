@@ -63,7 +63,7 @@ export default function Navbar() {
           </Link>
 
           <Link
-            href="/register"
+            href="/register?role=salonOwner"
             className="hidden rounded-full border border-neutral-200/90 bg-white/90 px-5 py-2.5 text-sm font-medium text-neutral-900 shadow-2xs backdrop-blur-sm transition-all hover:border-neutral-300 hover:bg-white sm:inline-flex md:text-base"
           >
             For business
@@ -80,7 +80,7 @@ export default function Navbar() {
 
             <SheetContent
               side="right"
-              className="flex w-[320px] flex-col justify-between p-6 sm:w-95 sm:p-7"
+              className="flex w-[320px] flex-col justify-between p-6 sm:w-[380px] sm:p-7"
             >
               <div>
                 <SheetHeader className="border-b border-neutral-100 pb-5 text-left">
@@ -106,7 +106,7 @@ export default function Navbar() {
                   ))}
 
                   <Link
-                    href="/register"
+                    href="/register?role=salonOwner"
                     onClick={() => setOpen(false)}
                     className="flex items-center justify-between rounded-xl px-3.5 py-3.5 text-base font-medium text-neutral-800 transition-colors hover:bg-neutral-100 hover:text-neutral-950 md:text-[17px]"
                   >

@@ -40,7 +40,7 @@ export default function RegisterPage() {
 
       {/* Bottom Copyright */}
       <footer className="relative z-10 text-center text-xs text-neutral-400">
-        © {new Date().getFullYear()} Trimly. All rights reserved.
+        © 2026 Trimly. All rights reserved.
       </footer>
     </main>
   );

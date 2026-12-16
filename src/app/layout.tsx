@@ -27,10 +27,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${roboto.variable} ${cormorant.variable}`}>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${roboto.variable} ${cormorant.variable}`}
+    >
       <body className={`${roboto.className} font-sans antialiased`}>
-        {children}
         <Toaster position="top-center" />
+        {children}
       </body>
     </html>
   );

@@ -1,28 +1,51 @@
 "use client";
 
-import React, { useState } from "react";
-import { Eye, EyeOff, User, Mail, ArrowRight } from "lucide-react";
+import React, { useRef, useState } from "react";
+import {
+  Eye,
+  EyeOff,
+  User,
+  Mail,
+  ArrowRight,
+  Store,
+  Camera,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SocialAuthButtons } from "./social-auth-buttons";
 import { PasswordChecklist, PasswordRule } from "./password-checklist";
 import { signUp } from "@/lib/auth-client";
+import { uploadImageToImgBB } from "@/lib/imgbb";
+
+type AccountRole = "user" | "salonOwner";
+
+const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export default function RegisterForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get("callbackUrl") || "/login";
+  const initialRole: AccountRole =
+    searchParams.get("role") === "salonOwner" ? "salonOwner" : "user";
+
+  const [role, setRole] = useState<AccountRole>(initialRole);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
+  // Optional Profile Photo state
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isPasswordFocused, setIsPasswordFocused] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/login";
 
   const [touched, setTouched] = useState({
     name: false,
@@ -46,6 +69,41 @@ export default function RegisterForm() {
   const isValidConfirmPassword =
     confirmPassword.length > 0 && confirmPassword === password;
 
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      toast.error("Please choose a JPG, PNG, or WebP image.");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_FILE_SIZE) {
+      toast.error("Image size must be 2MB or less.");
+      e.target.value = "";
+      return;
+    }
+
+    if (photoPreview) {
+      URL.revokeObjectURL(photoPreview);
+    }
+
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
+  };
+
+  const handleRemovePhoto = () => {
+    if (photoPreview) {
+      URL.revokeObjectURL(photoPreview);
+    }
+    setPhotoFile(null);
+    setPhotoPreview(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setTouched({
@@ -66,11 +124,23 @@ export default function RegisterForm() {
 
     setIsLoading(true);
     try {
-      const { error } = await signUp.email({
+      let uploadedImageUrl: string | undefined;
+
+      if (photoFile) {
+        uploadedImageUrl = await uploadImageToImgBB(photoFile);
+      }
+
+      const payload = {
         email: email.trim(),
         password,
         name: name.trim(),
-      });
+        image: uploadedImageUrl,
+        role,
+      };
+
+      const { error } = await signUp.email(
+        payload as Parameters<typeof signUp.email>[0],
+      );
 
       if (error) {
         toast.error(error.message || "Failed to create account");
@@ -79,15 +149,19 @@ export default function RegisterForm() {
 
       toast.success("Account created successfully! Log in to continue.");
       router.push(callbackUrl);
-    } catch {
-      toast.error("Something went wrong. Please try again.");
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again.";
+      toast.error(message);
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="w-full max-w-[440px] rounded-3xl border border-neutral-200/80 bg-white/95 p-6 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.07)] backdrop-blur-md sm:p-9">
+    <div className="w-full max-w-115 rounded-3xl border border-neutral-200/80 bg-white/95 p-6 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.07)] backdrop-blur-md sm:p-9">
       {/* Header Section */}
       <div className="mb-6 text-center">
         <h1 className="text-2xl font-bold tracking-tight text-neutral-950 sm:text-[26px]">
@@ -113,6 +187,126 @@ export default function RegisterForm() {
 
       {/* Registration Form */}
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+        {/* Role Selection Cards ("I want to join as") */}
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium text-neutral-800">
+            I want to join as
+          </span>
+
+          <div className="grid grid-cols-2 gap-3">
+            {/* Customer Card */}
+            <button
+              type="button"
+              onClick={() => setRole("user")}
+              aria-pressed={role === "user"}
+              className={`flex cursor-pointer flex-col items-start rounded-2xl border p-3.5 text-left transition-all ${
+                role === "user"
+                  ? "border-fuchsia-400 bg-fuchsia-50/50 ring-1 ring-fuchsia-400/40"
+                  : "border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-50/60"
+              }`}
+            >
+              <span
+                className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors ${
+                  role === "user"
+                    ? "bg-neutral-950 text-white"
+                    : "bg-fuchsia-100/70 text-neutral-800"
+                }`}
+              >
+                <User size={18} />
+              </span>
+              <span className="mt-2.5 text-sm font-semibold text-neutral-950">
+                Customer
+              </span>
+              <span className="mt-0.5 text-xs text-neutral-500">
+                Book selfcare services
+              </span>
+            </button>
+
+            {/* Salon Owner Card */}
+            <button
+              type="button"
+              onClick={() => setRole("salonOwner")}
+              aria-pressed={role === "salonOwner"}
+              className={`flex cursor-pointer flex-col items-start rounded-2xl border p-3.5 text-left transition-all ${
+                role === "salonOwner"
+                  ? "border-fuchsia-400 bg-fuchsia-50/50 ring-1 ring-fuchsia-400/40"
+                  : "border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-50/60"
+              }`}
+            >
+              <span
+                className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors ${
+                  role === "salonOwner"
+                    ? "bg-neutral-950 text-white"
+                    : "bg-fuchsia-100/70 text-neutral-800"
+                }`}
+              >
+                <Store size={18} />
+              </span>
+              <span className="mt-2.5 text-sm font-semibold text-neutral-950">
+                Salon Owner
+              </span>
+              <span className="mt-0.5 text-xs text-neutral-500">
+                List your studio
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Optional Profile Photo Uploader */}
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-neutral-50/40 p-3">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handlePhotoChange}
+            className="hidden"
+          />
+
+          <div className="flex min-w-0 items-center gap-3">
+            {photoPreview ? (
+              <img
+                src={photoPreview}
+                alt="Selected profile preview"
+                className="h-12 w-12 shrink-0 rounded-full border border-neutral-200 object-cover"
+              />
+            ) : (
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-fuchsia-100/70 text-neutral-700">
+                <Camera size={20} />
+              </div>
+            )}
+
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-neutral-900">
+                {photoFile ? photoFile.name : "Profile photo (optional)"}
+              </p>
+              <p className="text-xs text-neutral-500">
+                JPG, PNG or WebP, up to 2MB
+              </p>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="cursor-pointer rounded-xl border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-800 shadow-2xs transition-colors hover:border-neutral-300 hover:bg-neutral-50"
+            >
+              {photoFile ? "Change" : "Add"}
+            </button>
+
+            {photoFile && (
+              <button
+                type="button"
+                onClick={handleRemovePhoto}
+                aria-label="Remove photo"
+                className="cursor-pointer rounded-xl border border-neutral-200 bg-white p-1.5 text-neutral-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* Name Field */}
         <div className="flex flex-col gap-1.5">
           <label
@@ -223,7 +417,7 @@ export default function RegisterForm() {
             </button>
           </div>
 
-          {/* Floating Checklist: Above input on mobile/tablet, Right side on desktop */}
+          {/* Floating Checklist */}
           {isPasswordFocused && (
             <div className="animate-in fade-in slide-in-from-bottom-2 lg:slide-in-from-left-2 absolute bottom-[calc(100%+10px)] left-0 z-30 w-full rounded-2xl border border-neutral-200/90 bg-white p-4 shadow-xl lg:top-0 lg:bottom-auto lg:left-[calc(100%+14px)] lg:w-72">
               <PasswordChecklist rules={passwordRules} />

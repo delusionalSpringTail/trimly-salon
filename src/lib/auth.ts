@@ -18,6 +18,21 @@ export const auth = betterAuth({
       },
     },
   },
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          const safeRole = user.role === "salonOwner" ? "salonOwner" : "user";
+          return {
+            data: {
+              ...user,
+              role: safeRole,
+            },
+          };
+        },
+      },
+    },
+  },
   emailAndPassword: {
     enabled: true,
     autoSignIn: false,

@@ -2,9 +2,25 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    font-family: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  }
+}
+
+.font-logo {
+  font-family: var(--font-cormorant), Georgia, serif;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --font-sans: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  --font-logo: var(--font-cormorant), Georgia, serif;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
@@ -128,3 +144,4 @@
     @apply font-sans;
   }
 }
+

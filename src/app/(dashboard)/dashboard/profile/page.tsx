@@ -1,9 +1,10 @@
-const profilePage = () => {
-  return (
-    <div>
-      profile 
-    </div>
-  );
+import type { Metadata } from "next";
+import { ProfileSettings } from "../../_components/profile-settings";
+
+export const metadata: Metadata = {
+  title: "My Profile — Trimly",
 };
 
-export default profilePage;
+export default function ProfilePage() {
+  return <ProfileSettings />;
+}

@@ -187,19 +187,13 @@ export default function SignInForm() {
       {/* Terms & Privacy Footer */}
       <p className="mt-4 text-center text-xs leading-relaxed text-neutral-400">
         By logging in, you agree to Trimly&apos;s{" "}
-        <Link
-          href="/terms"
-          className="text-neutral-600 underline-offset-2 hover:underline"
-        >
+        <span className="text-neutral-600 cursor-pointer underline-offset-2 hover:underline">
           Terms of Service
-        </Link>{" "}
+        </span>{" "}
         and{" "}
-        <Link
-          href="/privacy"
-          className="text-neutral-600 underline-offset-2 hover:underline"
-        >
+        <span className="text-neutral-600 cursor-pointer underline-offset-2 hover:underline">
           Privacy Policy
-        </Link>
+        </span>
         .
       </p>
     </div>

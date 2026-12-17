@@ -12,7 +12,7 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       role: {
-        type: ["admin", "user", "salonOwner"],
+        type: ["admin", "user", "staff"],
         input: true,
         defaultValue: "user",
       },
@@ -22,7 +22,7 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => {
-          const safeRole = user.role === "salonOwner" ? "salonOwner" : "user";
+          const safeRole = user.role === "staff" ? "staff" : "user";
           return {
             data: {
               ...user,

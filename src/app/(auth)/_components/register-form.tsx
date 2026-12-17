@@ -7,7 +7,7 @@ import {
   User,
   Mail,
   ArrowRight,
-  Store,
+  Briefcase,
   Camera,
   X,
 } from "lucide-react";
@@ -19,7 +19,7 @@ import { PasswordChecklist, PasswordRule } from "./password-checklist";
 import { signUp } from "@/lib/auth-client";
 import { uploadImageToImgBB } from "@/lib/imgbb";
 
-type AccountRole = "user" | "salonOwner";
+type AccountRole = "user" | "staff";
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -29,7 +29,7 @@ export default function RegisterForm() {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") || "/login";
   const initialRole: AccountRole =
-    searchParams.get("role") === "salonOwner" ? "salonOwner" : "user";
+    searchParams.get("role") === "staff" ? "staff" : "user";
 
   const [role, setRole] = useState<AccountRole>(initialRole);
   const [name, setName] = useState("");
@@ -161,7 +161,7 @@ export default function RegisterForm() {
   };
 
   return (
-    <div className="w-full max-w-115 rounded-3xl border border-neutral-200/80 bg-white/95 p-6 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.07)] backdrop-blur-md sm:p-9">
+    <div className="w-full max-w-[460px] rounded-3xl border border-neutral-200/80 bg-white/95 p-6 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.07)] backdrop-blur-md sm:p-9">
       {/* Header Section */}
       <div className="mb-6 text-center">
         <h1 className="text-2xl font-bold tracking-tight text-neutral-950 sm:text-[26px]">
@@ -222,31 +222,31 @@ export default function RegisterForm() {
               </span>
             </button>
 
-            {/* Salon Owner Card */}
+            {/* Staff Card */}
             <button
               type="button"
-              onClick={() => setRole("salonOwner")}
-              aria-pressed={role === "salonOwner"}
+              onClick={() => setRole("staff")}
+              aria-pressed={role === "staff"}
               className={`flex cursor-pointer flex-col items-start rounded-2xl border p-3.5 text-left transition-all ${
-                role === "salonOwner"
+                role === "staff"
                   ? "border-fuchsia-400 bg-fuchsia-50/50 ring-1 ring-fuchsia-400/40"
                   : "border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-50/60"
               }`}
             >
               <span
                 className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors ${
-                  role === "salonOwner"
+                  role === "staff"
                     ? "bg-neutral-950 text-white"
                     : "bg-fuchsia-100/70 text-neutral-800"
                 }`}
               >
-                <Store size={18} />
+                <Briefcase size={18} />
               </span>
               <span className="mt-2.5 text-sm font-semibold text-neutral-950">
-                Salon Owner
+                Staff
               </span>
               <span className="mt-0.5 text-xs text-neutral-500">
-                List your studio
+                Manage services &amp; bookings
               </span>
             </button>
           </div>

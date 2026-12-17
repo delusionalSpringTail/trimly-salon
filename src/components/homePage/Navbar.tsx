@@ -124,9 +124,9 @@ export default function Navbar() {
         {/* Right Actions */}
         <div className="flex items-center gap-2.5 sm:gap-3.5">
           {isPending ? (
-            <div className="h-10 w-20 animate-pulse rounded-full bg-neutral-200/70 md:h-11" />
+            <div className="h-10 w-20 animate-pulse rounded-full bg-neutral-200/70" />
           ) : isAuthenticated && user ? (
-            /* Logged-In User Profile Pill (h-10 md:h-11 to match Menu pill) */
+            /* Logged-In User Profile Pill + Dropdown */
             <div className="relative" ref={dropdownRef}>
               <button
                 type="button"
@@ -134,16 +134,16 @@ export default function Navbar() {
                 aria-expanded={profileOpen}
                 aria-haspopup="menu"
                 aria-label="User account menu"
-                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-neutral-200/90 bg-white/95 pr-3 pl-1 shadow-2xs backdrop-blur-sm transition-all hover:border-neutral-300 hover:bg-white md:h-11 md:pr-3.5 md:pl-1.5"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-neutral-200/90 bg-white/95 p-1 pr-3 shadow-2xs backdrop-blur-sm transition-all hover:border-neutral-300 hover:bg-white md:p-1.5 md:pr-3.5"
               >
                 {user.image ? (
                   <img
                     src={user.image}
                     alt={user.name || "User avatar"}
-                    className="h-8 w-8 rounded-full object-cover"
+                    className="h-8 w-8 rounded-full object-cover md:h-9 md:w-9"
                   />
                 ) : (
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-950 text-xs font-semibold text-white">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-950 text-xs font-semibold text-white md:h-9 md:w-9 md:text-sm">
                     {getInitials(user.name)}
                   </span>
                 )}
@@ -187,7 +187,7 @@ export default function Navbar() {
                     </Link>
 
                     <Link
-                      href="/profile"
+                      href="/dashboard/profile"
                       role="menuitem"
                       onClick={() => setProfileOpen(false)}
                       className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-100 hover:text-neutral-950"
@@ -217,25 +217,25 @@ export default function Navbar() {
             <>
               <Link
                 href="/login"
-                className="inline-flex h-10 items-center rounded-full px-4 text-sm font-medium text-neutral-900 transition-colors hover:bg-black/5 md:h-11 md:text-base"
+                className="rounded-full px-4 py-2.5 text-sm font-medium text-neutral-900 transition-colors hover:bg-black/5 md:text-base"
               >
                 Log in
               </Link>
 
               <Link
-                href="/register?role=salonOwner"
-                className="hidden h-10 items-center rounded-full border border-neutral-200/90 bg-white/90 px-5 text-sm font-medium text-neutral-900 shadow-2xs backdrop-blur-sm transition-all hover:border-neutral-300 hover:bg-white sm:inline-flex md:h-11 md:text-base"
+                href="/register?role=staff"
+                className="hidden rounded-full border border-neutral-200/90 bg-white/90 px-5 py-2.5 text-sm font-medium text-neutral-900 shadow-2xs backdrop-blur-sm transition-all hover:border-neutral-300 hover:bg-white sm:inline-flex md:text-base"
               >
                 For business
               </Link>
             </>
           )}
 
-          {/* Menu Hamburger Pill (h-10 md:h-11 to match Profile & For business pills) */}
+          {/* Menu Hamburger Drawer */}
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
               aria-label="Open menu"
-              className="inline-flex h-10 cursor-pointer items-center gap-2.5 rounded-full border border-neutral-200/90 bg-white/90 px-4 text-sm font-medium text-neutral-900 shadow-2xs backdrop-blur-sm transition-all hover:border-neutral-300 hover:bg-white md:h-11 md:px-5 md:text-base"
+              className="inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-neutral-200/90 bg-white/90 px-4 py-2.5 text-sm font-medium text-neutral-900 shadow-2xs backdrop-blur-sm transition-all hover:border-neutral-300 hover:bg-white md:px-5 md:text-base"
             >
               <span>Menu</span>
               <Menu className="h-4 w-4 text-neutral-800 md:h-5 md:w-5" />
@@ -270,7 +270,7 @@ export default function Navbar() {
 
                   {!isAuthenticated && (
                     <Link
-                      href="/register?role=salonOwner"
+                      href="/register?role=staff"
                       onClick={() => setOpen(false)}
                       className="flex items-center justify-between rounded-xl px-3.5 py-3.5 text-base font-medium text-neutral-800 transition-colors hover:bg-neutral-100 hover:text-neutral-950 md:text-[17px]"
                     >

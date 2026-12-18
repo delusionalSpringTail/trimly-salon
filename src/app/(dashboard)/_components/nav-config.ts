@@ -75,7 +75,7 @@ export const ROLE_NAV_ITEMS: Record<DashboardRole, NavItem[]> = {
       exact: true,
     },
     {
-      label: "Add / Update Service",
+      label: "Add Service",
       href: "/dashboard/admin/services/manage",
       icon: PlusSquare,
     },

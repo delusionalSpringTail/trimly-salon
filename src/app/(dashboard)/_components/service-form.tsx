@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import {
@@ -213,7 +213,20 @@ export function ServiceForm() {
   const { data: session } = useSession();
 
   const [form, setForm] = useState<FormValues>(INITIAL_VALUES);
+  const [resetKey, setResetKey] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isNavigating, startTransition] = useTransition();
+
+  const isBusy = isSubmitting || isNavigating;
+
+  useEffect(() => {
+    router.prefetch("/dashboard/admin/services");
+  }, [router]);
+
+  const resetForm = () => {
+    setForm(INITIAL_VALUES);
+    setResetKey((prev) => prev + 1);
+  };
 
   const update = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -281,8 +294,12 @@ export function ServiceForm() {
     try {
       await createService(payload);
       toast.success("Service created successfully!");
-      router.push("/dashboard/admin/services");
-      router.refresh();
+
+      resetForm();
+
+      startTransition(() => {
+        router.push("/dashboard/admin/services");
+      });
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to create service.",
@@ -519,7 +536,10 @@ export function ServiceForm() {
         </div>
 
         {/* Chip Selectors */}
-        <div className="space-y-5 border-t border-neutral-100 pt-5">
+        <div
+          key={resetKey}
+          className="space-y-5 border-t border-neutral-100 pt-5"
+        >
           <ChipGroup
             label="Access & Facilities"
             defaults={DEFAULT_FACILITIES}
@@ -570,8 +590,8 @@ export function ServiceForm() {
         <div className="flex justify-end gap-2.5 border-t border-neutral-100 pt-5">
           <button
             type="button"
-            disabled={isSubmitting}
-            onClick={() => setForm(INITIAL_VALUES)}
+            disabled={isBusy}
+            onClick={resetForm}
             className="h-11 cursor-pointer rounded-full border border-neutral-200 bg-white px-5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
           >
             Reset
@@ -579,11 +599,17 @@ export function ServiceForm() {
 
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isBusy}
             className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-neutral-950 px-6 text-sm font-semibold text-white hover:bg-neutral-800 disabled:opacity-60"
           >
-            {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            <span>{isSubmitting ? "Creating..." : "Create service"}</span>
+            {isBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+            <span>
+              {isSubmitting
+                ? "Creating..."
+                : isNavigating
+                  ? "Redirecting..."
+                  : "Create service"}
+            </span>
           </button>
         </div>
       </form>

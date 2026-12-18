@@ -37,6 +37,18 @@ export interface ApiResponse<T = unknown> {
   message?: string;
   data?: T;
 }
+export const getServices = async (): Promise<Service[]> => {
+  const res = await fetch(`${BASE_URL}/services`, {
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to fetch services");
+  }
+
+  return res.json();
+};
+
 
 export const createService = async (
   data: ServicePayload,

@@ -266,3 +266,54 @@ export const checkoutVerify = async (
 
   return data as CheckoutVerifyResponse;
 };
+
+export type UserRole = "admin" | "staff" | "user";
+
+export interface AppUser {
+  _id: string;
+  name?: string;
+  email: string;
+  image?: string | null;
+  role?: UserRole | string;
+  emailVerified?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export const getUsers = async (): Promise<AppUser[]> => {
+  const res = await fetch(`${BASE_URL}/users`, {
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => null);
+    throw new Error(errBody?.message || "Failed to fetch users");
+  }
+
+  return res.json();
+};
+
+export const deleteUser = async (
+  userId: string,
+  currentUserId?: string,
+): Promise<ApiResponse> => {
+  const params = new URLSearchParams();
+  if (currentUserId) {
+    params.set("currentUserId", currentUserId);
+  }
+  const query = params.toString();
+  const url = `${BASE_URL}/users/${encodeURIComponent(userId)}${
+    query ? `?${query}` : ""
+  }`;
+
+  const res = await fetch(url, {
+    method: "DELETE",
+  });
+
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => null);
+    throw new Error(errBody?.message || "Failed to delete user");
+  }
+
+  return res.json();
+};

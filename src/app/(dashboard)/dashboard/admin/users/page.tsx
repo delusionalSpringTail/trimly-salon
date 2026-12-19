@@ -1,166 +1,120 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { headers } from "next/headers";
-import {
-  CalendarCheck,
-  CheckCircle2,
-  Sparkles,
-  ArrowUpRight,
-} from "lucide-react";
-import { auth } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { AlertCircle } from "lucide-react";
+import { getServerSession } from "@/lib/session";
+import { getUsers, type AppUser } from "@/lib/action";
+import AdminUsersTable from "../../../_components/admin-users-table";
+import { ROLE_META, normalizeRole } from "../../../_components/nav-config";
 
-// Sample placeholder data — replace with MongoDB queries
-const upcomingAppointments = [
-  {
-    id: "apt-1",
-    service: "Signature Haircut & Styling",
-    specialist: "Nadia Rahman",
-    date: "Dec 20, 2026",
-    time: "3:00 PM",
-    price: "$45",
-    status: "Confirmed",
-  },
-  {
-    id: "apt-2",
-    service: "Hydrating Facial Treatment",
-    specialist: "Maya Chen",
-    date: "Dec 28, 2026",
-    time: "11:30 AM",
-    price: "$80",
-    status: "Pending",
-  },
-];
+export const metadata: Metadata = {
+  title: "Manage Users — Trimly",
+};
 
-async function UserFirstName() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  return <>{session?.user?.name?.split(" ")[0] || "there"}</>;
-}
-
-export default function UserOverviewPage() {
+function UsersSkeleton() {
   return (
-    <div className="space-y-6">
-      {/* Welcome Banner */}
-      <section className="flex flex-col justify-between gap-4 rounded-3xl border border-neutral-200/80 bg-white p-6 shadow-2xs sm:flex-row sm:items-center sm:p-7">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-neutral-950">
-            Welcome back,{" "}
-            <Suspense
-              fallback={
-                <span className="inline-block h-6 w-20 animate-pulse rounded-md bg-neutral-200/80 align-middle" />
-              }
-            >
-              <UserFirstName />
-            </Suspense>
-          </h2>
-          <p className="mt-1 text-sm text-neutral-600">
-            Track your upcoming bookings and manage your Trimly account.
-          </p>
+    <div className="animate-pulse space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-9 w-20 rounded-full bg-neutral-200/70" />
+          ))}
         </div>
-        <Link
-          href="/services"
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-neutral-800"
-        >
-          <span>Book a service</span>
-          <ArrowUpRight className="h-4 w-4" />
-        </Link>
-      </section>
+        <div className="h-10 w-full rounded-full bg-neutral-200/70 sm:w-64" />
+      </div>
 
-      {/* Stat Cards */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-neutral-500">
-              Upcoming
-            </span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-fuchsia-100/70 text-fuchsia-700">
-              <CalendarCheck className="h-4.5 w-4.5" />
-            </span>
-          </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight text-neutral-950">
-            2
-          </p>
-          <p className="mt-1 text-xs text-neutral-500">
-            Scheduled appointments
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-neutral-500">
-              Completed
-            </span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100/70 text-emerald-700">
-              <CheckCircle2 className="h-4.5 w-4.5" />
-            </span>
-          </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight text-neutral-950">
-            7
-          </p>
-          <p className="mt-1 text-xs text-neutral-500">Visits completed</p>
-        </div>
-
-        <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-neutral-500">
-              Total Spent
-            </span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-100/70 text-purple-700">
-              <Sparkles className="h-4.5 w-4.5" />
-            </span>
-          </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight text-neutral-950">
-            $415
-          </p>
-          <p className="mt-1 text-xs text-neutral-500">Sample total</p>
-        </div>
-      </section>
-
-      {/* Upcoming Appointments List */}
-      <section className="rounded-2xl border border-neutral-200/80 bg-white shadow-2xs">
-        <div className="flex items-center justify-between border-b border-neutral-100 px-6 py-4">
-          <h3 className="text-base font-semibold text-neutral-950">
-            Upcoming Appointments
-          </h3>
-          <Link
-            href="/dashboard/user/appointments"
-            className="text-xs font-semibold text-neutral-600 underline-offset-4 hover:text-neutral-950 hover:underline"
-          >
-            View all
-          </Link>
-        </div>
-
+      <div className="overflow-hidden rounded-3xl border border-neutral-200/80 bg-white">
+        <div className="h-11 bg-neutral-50" />
         <div className="divide-y divide-neutral-100">
-          {upcomingAppointments.map((apt) => (
+          {Array.from({ length: 5 }).map((_, i) => (
             <div
-              key={apt.id}
-              className="flex flex-col justify-between gap-3 px-6 py-4 sm:flex-row sm:items-center"
+              key={i}
+              className="flex items-center justify-between gap-4 px-5 py-4"
             >
-              <div>
-                <p className="text-sm font-semibold text-neutral-950">
-                  {apt.service}
-                </p>
-                <p className="mt-0.5 text-xs text-neutral-500">
-                  with {apt.specialist} · {apt.date} at {apt.time}
-                </p>
-              </div>
               <div className="flex items-center gap-3">
-                <span className="text-sm font-semibold text-neutral-900">
-                  {apt.price}
-                </span>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                    apt.status === "Confirmed"
-                      ? "bg-emerald-50 text-emerald-700"
-                      : "bg-amber-50 text-amber-700"
-                  }`}
-                >
-                  {apt.status}
-                </span>
+                <div className="h-10 w-10 rounded-full bg-neutral-200/70" />
+                <div className="space-y-1.5">
+                  <div className="h-4 w-36 rounded bg-neutral-200/80" />
+                  <div className="h-3 w-48 rounded bg-neutral-200/60" />
+                </div>
               </div>
+              <div className="h-8 w-20 rounded-full bg-neutral-100" />
             </div>
           ))}
         </div>
-      </section>
+      </div>
+    </div>
+  );
+}
+
+async function AdminUsersContent() {
+  await connection();
+  const session = await getServerSession();
+
+  if (!session?.user) {
+    redirect("/login?callbackUrl=/dashboard/admin/users");
+  }
+
+  const role = normalizeRole(session.user.role);
+  if (role !== "admin") {
+    redirect(ROLE_META[role].basePath);
+  }
+
+  let users: AppUser[] = [];
+  let error: string | null = null;
+
+  try {
+    const data = await getUsers();
+    users = Array.isArray(data) ? data : [];
+  } catch (err) {
+    error = err instanceof Error ? err.message : "Could not load users.";
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-red-200/80 bg-red-50/60 px-6 py-14 text-center">
+        <AlertCircle className="h-7 w-7 text-red-500" />
+        <div>
+          <h2 className="text-base font-semibold text-neutral-950">
+            Unable to load users
+          </h2>
+          <p className="mt-1 text-sm text-neutral-600">{error}</p>
+        </div>
+        <Link
+          href="/dashboard/admin"
+          className="mt-1 inline-flex h-10 items-center rounded-full bg-neutral-950 px-5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800"
+        >
+          Back to Admin Overview
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <AdminUsersTable initialUsers={users} currentUserId={session.user.id} />
+  );
+}
+
+export default function AdminUsersPage() {
+  return (
+    <div className="space-y-6">
+      <div>
+        <p className="text-[11px] font-semibold tracking-wider text-neutral-400 uppercase">
+          Admin Dashboard
+        </p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-neutral-950">
+          Users
+        </h1>
+        <p className="mt-1 text-sm text-neutral-600">
+          View registered accounts and block users to permanently remove them.
+        </p>
+      </div>
+
+      <Suspense fallback={<UsersSkeleton />}>
+        <AdminUsersContent />
+      </Suspense>
     </div>
   );
 }

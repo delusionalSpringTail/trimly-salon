@@ -1,7 +1,9 @@
 const BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
 
 export type ServiceStatus = "active" | "inactive" | "draft";
+export type AppointmentStatus = "pending" | "confirmed" | "canceled";
+export type PaymentStatus = "unpaid" | "paid";
 
 export interface ServicePayload {
   serviceName: string;
@@ -29,6 +31,33 @@ export interface Service extends ServicePayload {
   _id: string;
 }
 
+export interface BookingPayload {
+  serviceId: string;
+  serviceName: string;
+  category: string;
+  durationMinutes: number;
+  price: number;
+  securityDeposit: number;
+  area: string;
+  address: string;
+  instantBook: boolean;
+  serviceImage: string;
+  providerName: string;
+  providerEmail: string;
+  providerImage: string;
+  bookingDate: string;
+  appointmentStatus: AppointmentStatus;
+  paymentStatus: PaymentStatus;
+  userId: string;
+  userEmail: string;
+  userName: string;
+  createdAt: string;
+}
+
+export interface Booking extends BookingPayload {
+  _id: string;
+}
+
 export interface ApiResponse<T = unknown> {
   acknowledged?: boolean;
   insertedId?: string;
@@ -46,6 +75,22 @@ export const getServices = async (query = ""): Promise<Service[]> => {
 
   if (!res.ok) {
     throw new Error("Failed to fetch services");
+  }
+
+  return res.json();
+};
+
+export const getServiceById = async (id: string): Promise<Service | null> => {
+  const res = await fetch(`${BASE_URL}/services/${encodeURIComponent(id)}`, {
+    cache: "no-store",
+  });
+
+  if (res.status === 404 || res.status === 400) {
+    return null;
+  }
+
+  if (!res.ok) {
+    throw new Error("Failed to fetch service details");
   }
 
   return res.json();
@@ -93,6 +138,23 @@ export const deleteService = async (
 
   if (!res.ok) {
     throw new Error("Failed to delete service");
+  }
+
+  return res.json();
+};
+
+export const createBooking = async (
+  data: BookingPayload,
+): Promise<ApiResponse<Booking>> => {
+  const res = await fetch(`${BASE_URL}/bookings`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(data),
+  });
+
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => null);
+    throw new Error(errBody?.message || "Failed to create booking");
   }
 
   return res.json();

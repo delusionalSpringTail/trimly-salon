@@ -317,3 +317,16 @@ export const deleteUser = async (
 
   return res.json();
 };
+
+export const getPayments = async (): Promise<PaymentRecord[]> => {
+  const res = await fetch(`${BASE_URL}/payments`, {
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => null);
+    throw new Error(errBody?.message || "Failed to fetch transactions");
+  }
+
+  return res.json();
+};

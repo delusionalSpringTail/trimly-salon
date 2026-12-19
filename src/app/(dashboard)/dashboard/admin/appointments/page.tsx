@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { AlertCircle } from "lucide-react";
 import { getServerSession } from "@/lib/session";
 import { getAllBookings, type Booking } from "@/lib/action";
+import { getServerToken } from "@/lib/server-token";
 import AdminAppointmentsTable from "../../../_components/admin-appointments-table";
 import { sortBookingsNewestFirst } from "../../../_components/booking-utils";
 import { ROLE_META, normalizeRole } from "../../../_components/nav-config";
@@ -79,7 +80,8 @@ async function AdminAppointmentsContent() {
   let error: string | null = null;
 
   try {
-    const data = await getAllBookings();
+    const token = await getServerToken();
+    const data = await getAllBookings(token);
     bookings = Array.isArray(data) ? sortBookingsNewestFirst(data) : [];
   } catch (err) {
     error =

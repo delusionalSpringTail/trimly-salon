@@ -13,6 +13,7 @@ import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { getServerSession } from "@/lib/session";
 import { checkoutVerify } from "@/lib/action";
+import { getServerToken } from "@/lib/server-token";
 
 export const metadata: Metadata = {
   title: "Payment Successful — Trimly",
@@ -135,7 +136,23 @@ async function CheckoutSuccessContent({
   }
 
   // Save payment record in `payments` and mark booking as paid
-  const verifyResult = await checkoutVerify(session_id, currentSession.user.id);
+  let verifyResult: { success: boolean; message?: string };
+  try {
+    const token = await getServerToken();
+    verifyResult = await checkoutVerify(
+      session_id,
+      currentSession.user.id,
+      token
+    );
+  } catch (err) {
+    verifyResult = {
+      success: false,
+      message:
+        err instanceof Error
+          ? err.message
+          : "Unauthorized: Please sign in again.",
+    };
+  }
 
   if (!verifyResult.success) {
     return (

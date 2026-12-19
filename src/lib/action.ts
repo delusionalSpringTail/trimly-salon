@@ -94,6 +94,74 @@ export interface ApiResponse<T = unknown> {
   data?: T;
 }
 
+export type UserRole = "admin" | "staff" | "user";
+
+export interface AppUser {
+  _id: string;
+  name?: string;
+  email: string;
+  image?: string | null;
+  role?: UserRole | string;
+  emailVerified?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+// ==================== AUTH HELPERS ====================
+
+const getClientToken = async (): Promise<string | null> => {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  try {
+    const res = await fetch("/api/auth/token", {
+      credentials: "include",
+      cache: "no-store",
+    });
+
+    if (!res.ok) return null;
+
+    const data = (await res.json().catch(() => null)) as {
+      token?: string;
+    } | null;
+
+    return typeof data?.token === "string" && data.token.trim()
+      ? data.token.trim()
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+const getAuthHeaders = async (
+  token?: string,
+  withJson = false,
+): Promise<HeadersInit> => {
+  const resolvedToken = token?.trim() || (await getClientToken());
+
+  if (!resolvedToken) {
+    throw new Error(
+      typeof window === "undefined"
+        ? "Missing auth token. Pass the JWT token when calling this from a Server Component."
+        : "Unauthorized: Please sign in again.",
+    );
+  }
+
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${resolvedToken}`,
+  };
+
+  if (withJson) {
+    headers["content-type"] = "application/json";
+  }
+
+  return headers;
+};
+
+// ==================== SERVICES ====================
+
+// Public: no token needed
 export const getServices = async (query = ""): Promise<Service[]> => {
   const url = query ? `${BASE_URL}/services?${query}` : `${BASE_URL}/services`;
   const res = await fetch(url, {
@@ -107,6 +175,7 @@ export const getServices = async (query = ""): Promise<Service[]> => {
   return res.json();
 };
 
+// Public: no token needed
 export const getServiceById = async (id: string): Promise<Service | null> => {
   const res = await fetch(`${BASE_URL}/services/${encodeURIComponent(id)}`, {
     cache: "no-store",
@@ -123,59 +192,79 @@ export const getServiceById = async (id: string): Promise<Service | null> => {
   return res.json();
 };
 
+// Protected (admin): requires Bearer token
 export const createService = async (
   data: ServicePayload,
+  token?: string,
 ): Promise<ApiResponse<Service>> => {
   const res = await fetch(`${BASE_URL}/services`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: await getAuthHeaders(token, true),
     body: JSON.stringify(data),
   });
 
   if (!res.ok) {
-    throw new Error("Failed to create service");
+    const errBody = await res.json().catch(() => null);
+    throw new Error(errBody?.message || "Failed to create service");
   }
 
   return res.json();
 };
 
+// Protected (admin): requires Bearer token
 export const updateService = async (
   serviceId: string,
   data: Partial<ServicePayload>,
+  token?: string,
 ): Promise<ApiResponse<Service>> => {
-  const res = await fetch(`${BASE_URL}/services/${serviceId}`, {
-    method: "PATCH",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(data),
-  });
+  const res = await fetch(
+    `${BASE_URL}/services/${encodeURIComponent(serviceId)}`,
+    {
+      method: "PATCH",
+      headers: await getAuthHeaders(token, true),
+      body: JSON.stringify(data),
+    },
+  );
 
   if (!res.ok) {
-    throw new Error("Failed to update service");
+    const errBody = await res.json().catch(() => null);
+    throw new Error(errBody?.message || "Failed to update service");
   }
 
   return res.json();
 };
 
+// Protected (admin): requires Bearer token
 export const deleteService = async (
   serviceId: string,
+  token?: string,
 ): Promise<ApiResponse> => {
-  const res = await fetch(`${BASE_URL}/services/${serviceId}`, {
-    method: "DELETE",
-  });
+  const res = await fetch(
+    `${BASE_URL}/services/${encodeURIComponent(serviceId)}`,
+    {
+      method: "DELETE",
+      headers: await getAuthHeaders(token),
+    },
+  );
 
   if (!res.ok) {
-    throw new Error("Failed to delete service");
+    const errBody = await res.json().catch(() => null);
+    throw new Error(errBody?.message || "Failed to delete service");
   }
 
   return res.json();
 };
 
+// ==================== BOOKINGS ====================
+
+// Protected (authenticated user): requires Bearer token
 export const createBooking = async (
   data: BookingPayload,
+  token?: string,
 ): Promise<ApiResponse<Booking>> => {
   const res = await fetch(`${BASE_URL}/bookings`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: await getAuthHeaders(token, true),
     body: JSON.stringify(data),
   });
 
@@ -187,11 +276,14 @@ export const createBooking = async (
   return res.json();
 };
 
+// Protected (authenticated user): requires Bearer token
 export const getBookingsByUserId = async (
   userId: string,
+  token?: string,
 ): Promise<Booking[]> => {
   const params = new URLSearchParams({ userId });
   const res = await fetch(`${BASE_URL}/bookings?${params.toString()}`, {
+    headers: await getAuthHeaders(token),
     cache: "no-store",
   });
 
@@ -203,8 +295,13 @@ export const getBookingsByUserId = async (
   return res.json();
 };
 
-export const getBookingById = async (id: string): Promise<Booking | null> => {
+// Protected (owner, staff, or admin): requires Bearer token
+export const getBookingById = async (
+  id: string,
+  token?: string,
+): Promise<Booking | null> => {
   const res = await fetch(`${BASE_URL}/bookings/${encodeURIComponent(id)}`, {
+    headers: await getAuthHeaders(token),
     cache: "no-store",
   });
 
@@ -220,18 +317,22 @@ export const getBookingById = async (id: string): Promise<Booking | null> => {
   return res.json();
 };
 
+// Protected (owner cancels pending, staff/admin can cancel): requires Bearer token
 export const cancelBooking = async (
   bookingId: string,
-  userId: string,
+  userId?: string,
+  token?: string,
 ): Promise<ApiResponse<Booking>> => {
+  // Backend ignores body.userId and verifies ownership using req.user.id from the token;
+  // parameter kept so existing cancelBooking(bookingId, userId) calls keep compiling.
   const res = await fetch(
     `${BASE_URL}/bookings/${encodeURIComponent(bookingId)}`,
     {
       method: "PATCH",
-      headers: { "content-type": "application/json" },
+      headers: await getAuthHeaders(token, true),
       body: JSON.stringify({
         appointmentStatus: "canceled",
-        userId,
+        ...(userId ? { userId } : {}),
       }),
     },
   );
@@ -244,14 +345,77 @@ export const cancelBooking = async (
   return res.json();
 };
 
+// Protected (owner, staff, or admin): requires Bearer token
+export const getAllBookings = async (token?: string): Promise<Booking[]> => {
+  const res = await fetch(`${BASE_URL}/bookings`, {
+    headers: await getAuthHeaders(token),
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => null);
+    throw new Error(errBody?.message || "Failed to fetch appointments");
+  }
+
+  return res.json();
+};
+
+// Protected (staff/admin for appointmentStatus; admin only for paymentStatus)
+export const updateBookingStatus = async (
+  bookingId: string,
+  updates: {
+    paymentStatus?: PaymentStatus;
+    appointmentStatus?: AppointmentStatus;
+  },
+  token?: string,
+): Promise<ApiResponse<Booking>> => {
+  const res = await fetch(
+    `${BASE_URL}/bookings/${encodeURIComponent(bookingId)}`,
+    {
+      method: "PATCH",
+      headers: await getAuthHeaders(token, true),
+      body: JSON.stringify(updates),
+    },
+  );
+
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => null);
+    throw new Error(errBody?.message || "Failed to update booking status");
+  }
+
+  return res.json();
+};
+
+// ==================== PAYMENTS ====================
+
+// Protected (authenticated owner or admin): requires Bearer token
 export const checkoutVerify = async (
   sessionId: string,
-  userId: string,
+  userId?: string,
+  token?: string,
 ): Promise<CheckoutVerifyResponse> => {
+  let headers: HeadersInit;
+  try {
+    headers = await getAuthHeaders(token, true);
+  } catch (err) {
+    return {
+      success: false,
+      message:
+        err instanceof Error
+          ? err.message
+          : "Unauthorized: Please sign in again.",
+    };
+  }
+
+  // Backend ignores body.userId and checks metadata.userId against req.user.id from the token;
+  // parameter kept for compatibility with existing callers.
   const res = await fetch(`${BASE_URL}/payments/checkout-verify`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ sessionId, userId }),
+    headers,
+    body: JSON.stringify({
+      sessionId,
+      ...(userId ? { userId } : {}),
+    }),
     cache: "no-store",
   });
 
@@ -267,59 +431,10 @@ export const checkoutVerify = async (
   return data as CheckoutVerifyResponse;
 };
 
-export type UserRole = "admin" | "staff" | "user";
-
-export interface AppUser {
-  _id: string;
-  name?: string;
-  email: string;
-  image?: string | null;
-  role?: UserRole | string;
-  emailVerified?: boolean;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-export const getUsers = async (): Promise<AppUser[]> => {
-  const res = await fetch(`${BASE_URL}/users`, {
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    const errBody = await res.json().catch(() => null);
-    throw new Error(errBody?.message || "Failed to fetch users");
-  }
-
-  return res.json();
-};
-
-export const deleteUser = async (
-  userId: string,
-  currentUserId?: string,
-): Promise<ApiResponse> => {
-  const params = new URLSearchParams();
-  if (currentUserId) {
-    params.set("currentUserId", currentUserId);
-  }
-  const query = params.toString();
-  const url = `${BASE_URL}/users/${encodeURIComponent(userId)}${
-    query ? `?${query}` : ""
-  }`;
-
-  const res = await fetch(url, {
-    method: "DELETE",
-  });
-
-  if (!res.ok) {
-    const errBody = await res.json().catch(() => null);
-    throw new Error(errBody?.message || "Failed to delete user");
-  }
-
-  return res.json();
-};
-
-export const getPayments = async (): Promise<PaymentRecord[]> => {
+// Protected (admin sees all; regular users see only their own): requires Bearer token
+export const getPayments = async (token?: string): Promise<PaymentRecord[]> => {
   const res = await fetch(`${BASE_URL}/payments`, {
+    headers: await getAuthHeaders(token),
     cache: "no-store",
   });
 
@@ -331,38 +446,47 @@ export const getPayments = async (): Promise<PaymentRecord[]> => {
   return res.json();
 };
 
-export const getAllBookings = async (): Promise<Booking[]> => {
-  const res = await fetch(`${BASE_URL}/bookings`, {
+// ==================== USERS ====================
+
+// Protected (admin): requires Bearer token
+export const getUsers = async (token?: string): Promise<AppUser[]> => {
+  const res = await fetch(`${BASE_URL}/users`, {
+    headers: await getAuthHeaders(token),
     cache: "no-store",
   });
 
   if (!res.ok) {
     const errBody = await res.json().catch(() => null);
-    throw new Error(errBody?.message || "Failed to fetch appointments");
+    throw new Error(errBody?.message || "Failed to fetch users");
   }
 
   return res.json();
 };
 
-export const updateBookingStatus = async (
-  bookingId: string,
-  updates: {
-    paymentStatus?: PaymentStatus;
-    appointmentStatus?: AppointmentStatus;
-  },
-): Promise<ApiResponse<Booking>> => {
-  const res = await fetch(
-    `${BASE_URL}/bookings/${encodeURIComponent(bookingId)}`,
-    {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(updates),
-    },
-  );
+// Protected (admin): requires Bearer token
+export const deleteUser = async (
+  userId: string,
+  currentUserId?: string,
+  token?: string,
+): Promise<ApiResponse> => {
+  // Backend ignores currentUserId and prevents self-delete using req.user.id from the token.
+  const params = new URLSearchParams();
+  if (currentUserId) {
+    params.set("currentUserId", currentUserId);
+  }
+  const query = params.toString();
+  const url = `${BASE_URL}/users/${encodeURIComponent(userId)}${
+    query ? `?${query}` : ""
+  }`;
+
+  const res = await fetch(url, {
+    method: "DELETE",
+    headers: await getAuthHeaders(token),
+  });
 
   if (!res.ok) {
     const errBody = await res.json().catch(() => null);
-    throw new Error(errBody?.message || "Failed to update booking status");
+    throw new Error(errBody?.message || "Failed to delete user");
   }
 
   return res.json();

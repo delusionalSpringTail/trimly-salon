@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { getServerSession } from "@/lib/session";
 import { getBookingById } from "@/lib/action";
+import { getServerToken } from "@/lib/server-token";
 
 function isValidHttpUrl(value?: string): boolean {
   if (!value) return false;
@@ -36,7 +37,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const booking = await getBookingById(bookingId);
+    const token = await getServerToken();
+    const booking = await getBookingById(bookingId, token);
     if (!booking) {
       return NextResponse.json(
         { error: "Booking not found." },

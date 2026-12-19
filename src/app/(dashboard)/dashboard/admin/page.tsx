@@ -14,6 +14,7 @@ import {
   type PaymentRecord,
   type Service,
 } from "@/lib/action";
+import { getServerToken } from "@/lib/server-token";
 import AdminOverview from "../../_components/admin-overview";
 import { ROLE_META, normalizeRole } from "../../_components/nav-config";
 
@@ -70,11 +71,12 @@ async function AdminOverviewContent() {
     redirect(ROLE_META[role].basePath);
   }
 
+  const tokenPromise = getServerToken();
   const [usersRes, bookingsRes, paymentsRes, servicesRes] =
     await Promise.allSettled([
-      getUsers(),
-      getAllBookings(),
-      getPayments(),
+      tokenPromise.then((token) => getUsers(token)),
+      tokenPromise.then((token) => getAllBookings(token)),
+      tokenPromise.then((token) => getPayments(token)),
       getServices(),
     ]);
 

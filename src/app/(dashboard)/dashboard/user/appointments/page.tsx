@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { AlertCircle, Plus } from "lucide-react";
 import { getServerSession } from "@/lib/session";
 import { getBookingsByUserId, type Booking } from "@/lib/action";
+import { getServerToken } from "@/lib/server-token";
 import UserAppointmentsTable from "../../../_components/user-appointments-table";
 import { sortBookingsNewestFirst } from "../../../_components/booking-utils";
 
@@ -56,7 +57,8 @@ async function UserAppointmentsContent() {
   let error: string | null = null;
 
   try {
-    const data = await getBookingsByUserId(session.user.id);
+    const token = await getServerToken();
+    const data = await getBookingsByUserId(session.user.id, token);
     bookings = Array.isArray(data) ? sortBookingsNewestFirst(data) : [];
   } catch (err) {
     error =

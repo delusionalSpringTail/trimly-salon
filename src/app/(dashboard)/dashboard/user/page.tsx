@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { getServerSession } from "@/lib/session";
 import { getBookingsByUserId, type Booking } from "@/lib/action";
+import { getServerToken } from "@/lib/server-token";
 import { cn } from "@/lib/utils";
 import {
   APPOINTMENT_STATUS_META,
@@ -72,7 +73,8 @@ async function UserOverviewContent() {
   let error: string | null = null;
 
   try {
-    const data = await getBookingsByUserId(session.user.id);
+    const token = await getServerToken();
+    const data = await getBookingsByUserId(session.user.id, token);
     bookings = Array.isArray(data) ? sortBookingsNewestFirst(data) : [];
   } catch (err) {
     error =

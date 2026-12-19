@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { getServerSession } from "@/lib/session";
 import { getBookingById, type Booking } from "@/lib/action";
+import { getServerToken } from "@/lib/server-token";
 import {
   formatBookingDate,
   formatCurrency,
@@ -94,7 +95,8 @@ async function CheckoutContent({
   let error: string | null = null;
 
   try {
-    booking = await getBookingById(bookingId);
+    const token = await getServerToken();
+    booking = await getBookingById(bookingId, token);
   } catch (err) {
     error =
       err instanceof Error ? err.message : "Could not load booking details.";

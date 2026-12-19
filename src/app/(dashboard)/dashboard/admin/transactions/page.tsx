@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { AlertCircle } from "lucide-react";
 import { getServerSession } from "@/lib/session";
 import { getPayments, type PaymentRecord } from "@/lib/action";
+import { getServerToken } from "@/lib/server-token";
 import AdminTransactionsTable from "../../../_components/admin-transactions-table";
 import { ROLE_META, normalizeRole } from "../../../_components/nav-config";
 
@@ -72,7 +73,8 @@ async function AdminTransactionsContent() {
   let error: string | null = null;
 
   try {
-    const data = await getPayments();
+    const token = await getServerToken();
+    const data = await getPayments(token);
     payments = Array.isArray(data) ? data : [];
   } catch (err) {
     error = err instanceof Error ? err.message : "Could not load transactions.";

@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { AlertCircle } from "lucide-react";
 import { getServerSession } from "@/lib/session";
 import { getUsers, type AppUser } from "@/lib/action";
+import { getServerToken } from "@/lib/server-token";
 import AdminUsersTable from "../../../_components/admin-users-table";
 import { ROLE_META, normalizeRole } from "../../../_components/nav-config";
 
@@ -66,7 +67,8 @@ async function AdminUsersContent() {
   let error: string | null = null;
 
   try {
-    const data = await getUsers();
+    const token = await getServerToken();
+    const data = await getUsers(token);
     users = Array.isArray(data) ? data : [];
   } catch (err) {
     error = err instanceof Error ? err.message : "Could not load users.";

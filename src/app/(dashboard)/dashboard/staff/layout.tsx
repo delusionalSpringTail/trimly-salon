@@ -1,30 +1,24 @@
 import { Suspense } from "react";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { connection } from "next/server";
+import { getServerSession } from "@/lib/session";
 import { ROLE_META, normalizeRole } from "../../_components/nav-config";
 
-function GuardSkeleton() {
+function StaffGuardSkeleton() {
   return (
-    <div className="space-y-6">
-      <div className="h-28 w-full animate-pulse rounded-3xl border border-neutral-200/70 bg-white" />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <div
-            key={i}
-            className="h-28 animate-pulse rounded-2xl border border-neutral-200/70 bg-white"
-          />
-        ))}
-      </div>
+    <div className="animate-pulse space-y-6">
+      <div className="h-28 rounded-3xl border border-neutral-200/70 bg-white" />
+      <div className="h-64 rounded-3xl border border-neutral-200/70 bg-white" />
     </div>
   );
 }
 
 async function StaffGuard({ children }: { children: React.ReactNode }) {
-  const session = await auth.api.getSession({ headers: await headers() });
+  await connection();
+  const session = await getServerSession();
   if (!session?.user) redirect("/login?callbackUrl=/dashboard/staff");
 
-  const role = normalizeRole((session.user as { role?: string }).role);
+  const role = normalizeRole(session.user.role);
   if (role !== "staff") redirect(ROLE_META[role].basePath);
 
   return <>{children}</>;
@@ -36,7 +30,7 @@ export default function StaffDashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <Suspense fallback={<GuardSkeleton />}>
+    <Suspense fallback={<StaffGuardSkeleton />}>
       <StaffGuard>{children}</StaffGuard>
     </Suspense>
   );

@@ -1,129 +1,142 @@
-import Link from "next/link";
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { AlertCircle } from "lucide-react";
+import { getServerSession } from "@/lib/session";
 import {
-  DollarSign,
-  CalendarRange,
-  Users,
-  Scissors,
-  Plus,
-} from "lucide-react";
+  getAllBookings,
+  getPayments,
+  getServices,
+  getUsers,
+  type AppUser,
+  type Booking,
+  type PaymentRecord,
+  type Service,
+} from "@/lib/action";
+import AdminOverview from "../../_components/admin-overview";
+import { ROLE_META, normalizeRole } from "../../_components/nav-config";
 
-// Sample placeholder data — replace with MongoDB queries
-const stats = [
-  { label: "Total Revenue", value: "$12,480", note: "This month", icon: DollarSign, tone: "bg-emerald-100/70 text-emerald-700" },
-  { label: "Appointments", value: "184", note: "24 scheduled today", icon: CalendarRange, tone: "bg-fuchsia-100/70 text-fuchsia-700" },
-  { label: "Active Users", value: "642", note: "Customers & staff", icon: Users, tone: "bg-purple-100/70 text-purple-700" },
-  { label: "Live Services", value: "28", note: "Across 6 categories", icon: Scissors, tone: "bg-neutral-100 text-neutral-800" },
-];
+export const metadata: Metadata = {
+  title: "Admin Overview — Trimly",
+};
 
-const recentTransactions = [
-  { id: "TX-1042", customer: "Sarah Jenkins", service: "Balayage & Blowout", amount: "$160", status: "Paid" },
-  { id: "TX-1041", customer: "Daniel Kim", service: "Classic Skin Fade", amount: "$35", status: "Paid" },
-  { id: "TX-1040", customer: "Ayesha Malik", service: "Gel Manicure", amount: "$50", status: "Pending" },
-];
+function AdminOverviewSkeleton() {
+  return (
+    <div className="animate-pulse space-y-6">
+      <div className="h-32 rounded-3xl border border-neutral-200/70 bg-white" />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div
+            key={i}
+            className="h-30 rounded-2xl border border-neutral-200/70 bg-white"
+          />
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div
+            key={i}
+            className="h-20 rounded-2xl border border-neutral-200/70 bg-white"
+          />
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="h-64 rounded-3xl border border-neutral-200/70 bg-white" />
+        <div className="h-64 rounded-3xl border border-neutral-200/70 bg-white" />
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <div className="h-72 rounded-3xl border border-neutral-200/70 bg-white" />
+        <div className="h-72 rounded-3xl border border-neutral-200/70 bg-white" />
+      </div>
+    </div>
+  );
+}
+
+async function AdminOverviewContent() {
+  await connection();
+  const session = await getServerSession();
+
+  if (!session?.user) {
+    redirect("/login?callbackUrl=/dashboard/admin");
+  }
+
+  const role = normalizeRole(session.user.role);
+  if (role !== "admin") {
+    redirect(ROLE_META[role].basePath);
+  }
+
+  const [usersRes, bookingsRes, paymentsRes, servicesRes] =
+    await Promise.allSettled([
+      getUsers(),
+      getAllBookings(),
+      getPayments(),
+      getServices(),
+    ]);
+
+  const failedSources: string[] = [];
+
+  const users: AppUser[] =
+    usersRes.status === "fulfilled" && Array.isArray(usersRes.value)
+      ? usersRes.value
+      : (failedSources.push("Users"), []);
+
+  const bookings: Booking[] =
+    bookingsRes.status === "fulfilled" && Array.isArray(bookingsRes.value)
+      ? bookingsRes.value
+      : (failedSources.push("Bookings"), []);
+
+  const payments: PaymentRecord[] =
+    paymentsRes.status === "fulfilled" && Array.isArray(paymentsRes.value)
+      ? paymentsRes.value
+      : (failedSources.push("Transactions"), []);
+
+  const services: Service[] =
+    servicesRes.status === "fulfilled" && Array.isArray(servicesRes.value)
+      ? servicesRes.value
+      : (failedSources.push("Services"), []);
+
+  if (failedSources.length === 4) {
+    const firstError =
+      usersRes.status === "rejected" && usersRes.reason instanceof Error
+        ? usersRes.reason.message
+        : "Could not reach the backend server.";
+
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-red-200/80 bg-red-50/60 px-6 py-16 text-center">
+        <AlertCircle className="h-7 w-7 text-red-500" />
+        <div>
+          <h2 className="text-base font-semibold text-neutral-950">
+            Unable to load dashboard data
+          </h2>
+          <p className="mt-1 text-sm text-neutral-600">{firstError}</p>
+        </div>
+      </div>
+    );
+  }
+
+  const firstName = session.user.name?.trim().split(/\s+/)[0] || "Admin";
+
+  return (
+    <AdminOverview
+      firstName={firstName}
+      users={users}
+      bookings={bookings}
+      payments={payments}
+      services={services}
+      failedSources={failedSources}
+    />
+  );
+}
 
 export default function AdminOverviewPage() {
   return (
-    <div className="space-y-6">
-      {/* Header Banner */}
-      <section className="flex flex-col justify-between gap-4 rounded-3xl border border-neutral-200/80 bg-white p-6 shadow-2xs sm:flex-row sm:items-center sm:p-7">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-neutral-950">
-            Admin Overview
-          </h2>
-          <p className="mt-1 text-sm text-neutral-600">
-            Monitor services, appointments, users, and payments in one place.
-          </p>
-        </div>
-        <Link
-          href="/dashboard/admin/services/manage"
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-neutral-800"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Add service</span>
-        </Link>
-      </section>
-
-      {/* KPI Grid */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <div
-              key={stat.label}
-              className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-2xs"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-neutral-500">
-                  {stat.label}
-                </span>
-                <span
-                  className={`flex h-9 w-9 items-center justify-center rounded-xl ${stat.tone}`}
-                >
-                  <Icon className="h-4.5 w-4.5" />
-                </span>
-              </div>
-              <p className="mt-3 text-2xl font-bold tracking-tight text-neutral-950">
-                {stat.value}
-              </p>
-              <p className="mt-1 text-xs text-neutral-500">{stat.note}</p>
-            </div>
-          );
-        })}
-      </section>
-
-      {/* Recent Transactions Table */}
-      <section className="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-2xs">
-        <div className="flex items-center justify-between border-b border-neutral-100 px-6 py-4">
-          <h3 className="text-base font-semibold text-neutral-950">
-            Recent Transactions
-          </h3>
-          <Link
-            href="/dashboard/admin/transactions"
-            className="text-xs font-semibold text-neutral-600 underline-offset-4 hover:text-neutral-950 hover:underline"
-          >
-            View all
-          </Link>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-neutral-50/80 text-xs font-medium text-neutral-500">
-              <tr>
-                <th className="px-6 py-3">Transaction</th>
-                <th className="px-6 py-3">Customer</th>
-                <th className="px-6 py-3">Service</th>
-                <th className="px-6 py-3">Amount</th>
-                <th className="px-6 py-3">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100">
-              {recentTransactions.map((tx) => (
-                <tr key={tx.id} className="hover:bg-neutral-50/50">
-                  <td className="px-6 py-3.5 font-medium text-neutral-950">
-                    {tx.id}
-                  </td>
-                  <td className="px-6 py-3.5 text-neutral-700">{tx.customer}</td>
-                  <td className="px-6 py-3.5 text-neutral-600">{tx.service}</td>
-                  <td className="px-6 py-3.5 font-semibold text-neutral-950">
-                    {tx.amount}
-                  </td>
-                  <td className="px-6 py-3.5">
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                        tx.status === "Paid"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-amber-50 text-amber-700"
-                      }`}
-                    >
-                      {tx.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
+    <Suspense fallback={<AdminOverviewSkeleton />}>
+      <AdminOverviewContent />
+    </Suspense>
   );
 }

@@ -246,16 +246,15 @@ export default function AdminServicesTable({
     });
   }, [services, statusFilter, searchQuery]);
 
-  const categoryOptions = useMemo(() => {
-    if (!form?.category) return CATEGORY_OPTIONS;
-    const exists = CATEGORY_OPTIONS.some((opt) => opt.value === form.category);
-    if (exists) return CATEGORY_OPTIONS;
-
-    return [
-      { value: form.category, label: getCategoryLabel(form.category) },
-      ...CATEGORY_OPTIONS,
-    ];
-  }, [form?.category]);
+  const currentCategory = form?.category;
+  const categoryOptions =
+    !currentCategory ||
+    CATEGORY_OPTIONS.some((opt) => opt.value === currentCategory)
+      ? CATEGORY_OPTIONS
+      : [
+          { value: currentCategory, label: getCategoryLabel(currentCategory) },
+          ...CATEGORY_OPTIONS,
+        ];
 
   // Close active modal on Escape and lock background scroll
   useEffect(() => {
@@ -354,8 +353,12 @@ export default function AdminServicesTable({
     try {
       const res = await updateService(editTarget._id, payload);
       const serverDoc =
-        res && typeof res === "object" && res.data && "_id" in res.data
-          ? res.data
+        res &&
+        typeof res === "object" &&
+        res.data &&
+        typeof res.data === "object" &&
+        "_id" in res.data
+          ? (res.data as Service)
           : null;
       const nextService: Service = serverDoc ?? {
         ...editTarget,
@@ -403,7 +406,7 @@ export default function AdminServicesTable({
 
   const renderThumbnail = (item: Service) => {
     const firstImg = Array.isArray(item.images) ? item.images[0] : undefined;
-    const imgUrl = getValidImageUrl(firstImg);
+    const imgUrl = getValidImageUrl(firstImg ?? undefined);
     const showImg = Boolean(imgUrl) && !failedImages[imgUrl as string];
 
     return (

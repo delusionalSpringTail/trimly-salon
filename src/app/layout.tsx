@@ -35,7 +35,6 @@ export default function RootLayout({
       <body className={`${roboto.className} font-sans antialiased`}>
         <Toaster position="top-center" />
         {children}
-        footer test
       </body>
     </html>
   );

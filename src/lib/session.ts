@@ -1,5 +1,7 @@
 import { cache } from "react";
 import { headers } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
+import { auth } from "@/lib/auth";
 
 export interface ServerSession {
   session: {
@@ -24,6 +26,9 @@ export interface ServerSession {
   };
 }
 
+const toIsoString = (value: Date | string): string =>
+  value instanceof Date ? value.toISOString() : String(value);
+
 export const getServerSession = cache(
   async (): Promise<ServerSession | null> => {
     const headerStore = await headers();
@@ -33,36 +38,39 @@ export const getServerSession = cache(
       return null;
     }
 
-    const host =
-      headerStore.get("x-forwarded-host") || headerStore.get("host");
-    const proto =
-      headerStore.get("x-forwarded-proto") ||
-      (host?.startsWith("localhost") || host?.startsWith("127.0.0.1")
-        ? "http"
-        : "https");
-
-    const baseUrl = host
-      ? `${proto}://${host}`
-      : process.env.BETTER_AUTH_URL || "http://localhost:3000";
-
     try {
-      const res = await fetch(`${baseUrl}/api/auth/get-session`, {
-        headers: { cookie },
-        cache: "no-store",
+      const data = await auth.api.getSession({
+        headers: headerStore,
       });
 
-      if (!res.ok) {
-        console.error("getServerSession failed with status:", res.status);
+      if (!data?.user || !data?.session) {
         return null;
       }
 
-      const data = await res.json();
-      if (!data?.user) {
-        return null;
-      }
-
-      return data as ServerSession;
+      return {
+        session: {
+          id: data.session.id,
+          userId: data.session.userId,
+          token: data.session.token,
+          expiresAt: toIsoString(data.session.expiresAt),
+          createdAt: toIsoString(data.session.createdAt),
+          updatedAt: toIsoString(data.session.updatedAt),
+          ipAddress: data.session.ipAddress ?? null,
+          userAgent: data.session.userAgent ?? null,
+        },
+        user: {
+          id: data.user.id,
+          name: data.user.name,
+          email: data.user.email,
+          emailVerified: data.user.emailVerified,
+          image: data.user.image ?? null,
+          role: (data.user as { role?: string }).role,
+          createdAt: toIsoString(data.user.createdAt),
+          updatedAt: toIsoString(data.user.updatedAt),
+        },
+      };
     } catch (err) {
+      unstable_rethrow(err);
       console.error("getServerSession error:", err);
       return null;
     }

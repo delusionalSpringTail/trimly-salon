@@ -3,7 +3,19 @@ import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
 
-const client = new MongoClient(process.env.MONGODB_URI as string);
+const globalForMongo = globalThis as typeof globalThis & {
+  __trimlyMongoClient?: MongoClient;
+};
+
+const client =
+  globalForMongo.__trimlyMongoClient ??
+  new MongoClient(process.env.MONGODB_URI as string, {
+    maxPoolSize: 10,
+    serverSelectionTimeoutMS: 5000,
+  });
+
+globalForMongo.__trimlyMongoClient = client;
+
 const db = client.db("trimly");
 
 export const auth = betterAuth({

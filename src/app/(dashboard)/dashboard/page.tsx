@@ -1,7 +1,6 @@
 import { Suspense } from "react";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { getServerSession } from "@/lib/session";
 import { ROLE_META, normalizeRole } from "../_components/nav-config";
 
 function RedirectSkeleton() {
@@ -21,16 +20,13 @@ function RedirectSkeleton() {
 }
 
 async function DashboardRedirect() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getServerSession();
 
   if (!session?.user) {
     return redirect("/login?callbackUrl=/dashboard");
   }
 
-  const rawRole = (session.user as { role?: string }).role;
-  const role = normalizeRole(rawRole);
+  const role = normalizeRole(session.user.role);
 
   return redirect(ROLE_META[role].basePath);
 }

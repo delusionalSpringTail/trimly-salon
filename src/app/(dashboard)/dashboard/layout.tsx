@@ -1,7 +1,6 @@
 import { Suspense } from "react";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { getServerSession } from "@/lib/session";
 import DashboardShell from "../_components/dashboard-shell";
 import { normalizeRole } from "../_components/nav-config";
 
@@ -37,16 +36,13 @@ async function AuthenticatedDashboard({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getServerSession();
 
   if (!session?.user) {
     redirect("/login?callbackUrl=/dashboard");
   }
 
-  const rawRole = (session.user as { role?: string }).role;
-  const role = normalizeRole(rawRole);
+  const role = normalizeRole(session.user.role);
 
   return (
     <DashboardShell

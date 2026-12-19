@@ -56,6 +56,9 @@ export interface BookingPayload {
 
 export interface Booking extends BookingPayload {
   _id: string;
+  canceledAt?: string;
+  paidAt?: string;
+  updatedAt?: string;
 }
 
 export interface ApiResponse<T = unknown> {
@@ -155,6 +158,70 @@ export const createBooking = async (
   if (!res.ok) {
     const errBody = await res.json().catch(() => null);
     throw new Error(errBody?.message || "Failed to create booking");
+  }
+
+  return res.json();
+};
+
+export const getBookingsByUserId = async (
+  userId: string,
+): Promise<Booking[]> => {
+  const params = new URLSearchParams({ userId });
+  const res = await fetch(`${BASE_URL}/bookings?${params.toString()}`, {
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => null);
+    throw new Error(errBody?.message || "Failed to fetch appointments");
+  }
+
+  return res.json();
+};
+
+export const cancelBooking = async (
+  bookingId: string,
+  userId: string,
+): Promise<ApiResponse<Booking>> => {
+  const res = await fetch(
+    `${BASE_URL}/bookings/${encodeURIComponent(bookingId)}`,
+    {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        appointmentStatus: "canceled",
+        userId,
+      }),
+    },
+  );
+
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => null);
+    throw new Error(errBody?.message || "Failed to cancel appointment");
+  }
+
+  return res.json();
+};
+
+export const payBooking = async (
+  bookingId: string,
+  userId: string,
+): Promise<ApiResponse<Booking>> => {
+  const res = await fetch(
+    `${BASE_URL}/bookings/${encodeURIComponent(bookingId)}`,
+    {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        paymentStatus: "paid",
+        userId,
+      }),
+    },
+  );
+
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => null);
+    throw new Error(errBody?.message || "Failed to complete payment");
   }
 
   return res.json();

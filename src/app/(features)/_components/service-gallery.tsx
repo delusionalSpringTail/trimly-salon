@@ -1,12 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Image as ImageIcon,
-  X,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Image as ImageIcon, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 function filterValidImages(images?: string[]): string[] {
@@ -52,13 +47,13 @@ export default function ServiceGallery({
         setLightboxIndex(null);
       } else if (e.key === "ArrowRight") {
         setLightboxIndex((prev) =>
-          prev === null ? null : (prev + 1) % visibleImages.length
+          prev === null ? null : (prev + 1) % visibleImages.length,
         );
       } else if (e.key === "ArrowLeft") {
         setLightboxIndex((prev) =>
           prev === null
             ? null
-            : (prev - 1 + visibleImages.length) % visibleImages.length
+            : (prev - 1 + visibleImages.length) % visibleImages.length,
         );
       }
     };
@@ -89,23 +84,26 @@ export default function ServiceGallery({
           "grid gap-3 overflow-hidden rounded-3xl",
           count === 1 && "grid-cols-1",
           count === 2 && "grid-cols-1 md:grid-cols-2",
-          count >= 3 && "grid-cols-1 md:grid-cols-3 md:grid-rows-2 md:h-[440px]"
+          count >= 3 &&
+            "grid-cols-1 md:h-[440px] md:grid-cols-3 md:grid-rows-2",
         )}
       >
         {visibleImages.slice(0, 3).map((url, idx) => {
           const isPrimary = idx === 0;
           return (
             <button
-              key={url}
+              key={`${url}-${idx}`}
               type="button"
               onClick={() => setLightboxIndex(idx)}
               aria-label={`View photo ${idx + 1} of ${serviceName}`}
               className={cn(
                 "group relative w-full cursor-pointer overflow-hidden rounded-2xl border border-neutral-200/70 bg-neutral-100 focus:outline-none focus:ring-2 focus:ring-neutral-950/20",
                 count === 1 && "aspect-[16/9] max-h-[460px]",
-                count === 2 && "aspect-[4/3] md:h-[400px] md:aspect-auto",
-                count >= 3 && isPrimary && "aspect-[4/3] md:col-span-2 md:row-span-2 md:h-full md:aspect-auto",
-                count >= 3 && !isPrimary && "hidden md:block md:h-full"
+                count === 2 && "aspect-[4/3] md:aspect-auto md:h-[400px]",
+                count >= 3 &&
+                  isPrimary &&
+                  "aspect-[4/3] md:col-span-2 md:row-span-2 md:aspect-auto md:h-full",
+                count >= 3 && !isPrimary && "hidden md:block md:h-full",
               )}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -132,7 +130,7 @@ export default function ServiceGallery({
               const idx = offset + 1;
               return (
                 <button
-                  key={url}
+                  key={`${url}-${idx}`}
                   type="button"
                   onClick={() => setLightboxIndex(idx)}
                   aria-label={`View photo ${idx + 1} of ${serviceName}`}
@@ -179,7 +177,7 @@ export default function ServiceGallery({
                   e.stopPropagation();
                   setLightboxIndex(
                     (lightboxIndex - 1 + visibleImages.length) %
-                      visibleImages.length
+                      visibleImages.length,
                   );
                 }}
                 aria-label="Previous photo"

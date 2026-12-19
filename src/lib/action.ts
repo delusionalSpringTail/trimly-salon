@@ -58,7 +58,31 @@ export interface Booking extends BookingPayload {
   _id: string;
   canceledAt?: string;
   paidAt?: string;
+  paymentSessionId?: string;
   updatedAt?: string;
+}
+
+export interface PaymentRecord {
+  _id?: string;
+  sessionId: string;
+  bookingId: string;
+  serviceId: string;
+  serviceName: string;
+  amountTotal: number;
+  currency: string;
+  status: string;
+  payment_status: string;
+  customer_email: string;
+  userId: string;
+  payment_intent: string | null;
+  payment_date: string;
+}
+
+export interface CheckoutVerifyResponse {
+  success: boolean;
+  alreadyVerified?: boolean;
+  message?: string;
+  payment?: PaymentRecord;
 }
 
 export interface ApiResponse<T = unknown> {
@@ -179,6 +203,23 @@ export const getBookingsByUserId = async (
   return res.json();
 };
 
+export const getBookingById = async (id: string): Promise<Booking | null> => {
+  const res = await fetch(`${BASE_URL}/bookings/${encodeURIComponent(id)}`, {
+    cache: "no-store",
+  });
+
+  if (res.status === 404 || res.status === 400) {
+    return null;
+  }
+
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => null);
+    throw new Error(errBody?.message || "Failed to fetch booking");
+  }
+
+  return res.json();
+};
+
 export const cancelBooking = async (
   bookingId: string,
   userId: string,
@@ -203,26 +244,25 @@ export const cancelBooking = async (
   return res.json();
 };
 
-export const payBooking = async (
-  bookingId: string,
+export const checkoutVerify = async (
+  sessionId: string,
   userId: string,
-): Promise<ApiResponse<Booking>> => {
-  const res = await fetch(
-    `${BASE_URL}/bookings/${encodeURIComponent(bookingId)}`,
-    {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        paymentStatus: "paid",
-        userId,
-      }),
-    },
-  );
+): Promise<CheckoutVerifyResponse> => {
+  const res = await fetch(`${BASE_URL}/payments/checkout-verify`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ sessionId, userId }),
+    cache: "no-store",
+  });
+
+  const data = await res.json().catch(() => null);
 
   if (!res.ok) {
-    const errBody = await res.json().catch(() => null);
-    throw new Error(errBody?.message || "Failed to complete payment");
+    return {
+      success: false,
+      message: data?.message || "Payment verification failed.",
+    };
   }
 
-  return res.json();
+  return data as CheckoutVerifyResponse;
 };

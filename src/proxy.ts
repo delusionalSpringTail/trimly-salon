@@ -1,24 +1,43 @@
-// proxy.ts
 import { NextRequest, NextResponse } from "next/server";
-import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+
+function redirectToLogin(request: NextRequest) {
+  const loginUrl = new URL("/login", request.url);
+  const returnPath = `${request.nextUrl.pathname}${request.nextUrl.search}`;
+  loginUrl.searchParams.set("callbackUrl", returnPath);
+  return NextResponse.redirect(loginUrl);
+}
 
 export async function proxy(request: NextRequest) {
-  // Fully validates the session securely on the Node.js runtime
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const cookieHeader = request.headers.get("cookie") || "";
 
-  if (!session) {
-    const loginUrl = new URL("/login", request.url);
-    // Capture the current path and pass it as callbackUrl
-    loginUrl.searchParams.set("callbackUrl", request.nextUrl.pathname);
-    return NextResponse.redirect(loginUrl);
+  if (!cookieHeader) {
+    return redirectToLogin(request);
   }
 
-  return NextResponse.next();
+  try {
+    const res = await fetch(new URL("/api/auth/get-session", request.url), {
+      headers: { cookie: cookieHeader },
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      console.error("proxy session check failed with status:", res.status);
+      return redirectToLogin(request);
+    }
+
+    const session = await res.json();
+
+    if (!session?.user) {
+      return redirectToLogin(request);
+    }
+
+    return NextResponse.next();
+  } catch (err) {
+    console.error("proxy session check error:", err);
+    return redirectToLogin(request);
+  }
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/dashboard", "/studios/new", "/profile"],
+  matcher: ["/dashboard/:path*", "/dashboard", "/profile"],
 };

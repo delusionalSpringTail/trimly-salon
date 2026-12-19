@@ -330,3 +330,40 @@ export const getPayments = async (): Promise<PaymentRecord[]> => {
 
   return res.json();
 };
+
+export const getAllBookings = async (): Promise<Booking[]> => {
+  const res = await fetch(`${BASE_URL}/bookings`, {
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => null);
+    throw new Error(errBody?.message || "Failed to fetch appointments");
+  }
+
+  return res.json();
+};
+
+export const updateBookingStatus = async (
+  bookingId: string,
+  updates: {
+    paymentStatus?: PaymentStatus;
+    appointmentStatus?: AppointmentStatus;
+  },
+): Promise<ApiResponse<Booking>> => {
+  const res = await fetch(
+    `${BASE_URL}/bookings/${encodeURIComponent(bookingId)}`,
+    {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(updates),
+    },
+  );
+
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => null);
+    throw new Error(errBody?.message || "Failed to update booking status");
+  }
+
+  return res.json();
+};
